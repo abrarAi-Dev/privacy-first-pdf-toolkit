@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BentoPDF Local Host Settings</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 44rem; padding: 0 1rem; line-height: 1.5; }
+  section { border: 1px solid #ccc; border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+  button { padding: .55rem 1rem; margin: .25rem .25rem .25rem 0; border-radius: 8px; cursor: pointer; }
+  .primary { font-weight: 700; }
+  label { display: block; margin: .6rem 0; }
+  .muted { color: #555; }
+  code { background: #f2f2f2; padding: .1rem .3rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>BentoPDF on this PC</h1>
+<p class="muted">Original project: <a href="https://github.com/alam00000/bentopdf">BentoPDF by Alam</a>, AGPL-3.0.
+This local edition only helps it run from your own computer. It is not a new original build.</p>
+
+<section id="permission">
+  <h2>Use this PC as the local host?</h2>
+  <p><strong>Allow local host:</strong> BentoPDF runs from this PC at a private localhost address.
+  It can keep its own cache and temporary working files here, and use available memory through
+  parallel browser workers, so large PDFs work at their best speed without uploading your files.</p>
+  <p><strong>Not now:</strong> BentoPDF stays in lighter browser mode. Some advanced tools may need
+  internet the first time they load, and large files may wait longer.</p>
+  <p class="muted">Folder access is separate. This tool only reads or saves in folders you pick.
+  It never scans your whole drive. Your browser and operating system still cap memory and storage use.</p>
+  <button class="primary" onclick="choose(true)">Allow local host</button>
+  <button onclick="choose(false)">Not now</button>
+  <label><input type="checkbox" id="startAtSignIn"> Start local host when I sign in</label>
+</section>
+
+<section id="settings">
+  <h2>Settings &gt; Local host</h2>
+  <p>You can change your mind here any time. No reinstall needed.</p>
+  <p>Status: <strong id="status">checking...</strong><br>
+  Address: <code id="address">-</code><br>
+  Built files ready: <strong id="distReady">-</strong></p>
+  <label><input type="checkbox" id="localHost"> Local host allowed on this PC</label>
+  <label>Performance mode
+    <select id="performance">
+      <option value="light">Light</option>
+      <option value="balanced">Balanced</option>
+      <option value="best">Best speed</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="startAtSignIn2"> Start when I sign in</label>
+  <button class="primary" onclick="save()">Save settings</button>
+  <button onclick="testHost()">Test local host</button>
+  <button onclick="clearCache()">Clear cache and temp files</button>
+  <p>Storage used by this tool: cache <strong id="cacheBytes">-</strong>,
+  temp <strong id="tempBytes">-</strong></p>
+  <p class="muted" id="note"></p>
+  <p><a href="/">Open BentoPDF</a></p>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const kb = (n) => n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
+
+async function refresh() {
+  const s = await (await fetch('/api/local-host/status')).json();
+  $('status').textContent = s.settings.localHost === true ? 'allowed, running'
+    : s.settings.localHost === false ? 'denied, settings page only' : 'not decided yet';
+  $('address').textContent = s.address;
+  $('distReady').textContent = s.distReady ? 'yes' : 'not yet, run setup';
+  $('localHost').checked = s.settings.localHost === true;
+  $('performance').value = s.settings.performance;
+  $('startAtSignIn').checked = s.settings.startAtSignIn;
+  $('startAtSignIn2').checked = s.settings.startAtSignIn;
+  $('cacheBytes').textContent = kb(s.storage.cacheBytes);
+  $('tempBytes').textContent = kb(s.storage.tempBytes);
+  $('note').textContent = s.offlineNote + ' ' + s.memory.note;
+}
+
+async function post(path, body) {
+  return (await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  })).json();
+}
+
+async function choose(allowed) {
+  await post('/api/local-host/settings', {
+    localHost: allowed,
+    startAtSignIn: $('startAtSignIn').checked,
+    performance: allowed ? 'best' : 'light',
+  });
+  await refresh();
+  alert(allowed ? 'Local host allowed. You can change this later in Settings > Local host.'
+                : 'Okay, not now. You can allow it later in Settings > Local host.');
+}
+
+async function save() {
+  await post('/api/local-host/settings', {
+    localHost: $('localHost').checked,
+    performance: $('performance').value,
+    startAtSignIn: $('startAtSignIn2').checked,
+  });
+  await refresh();
+}
+
+async function testHost() {
+  const r = await (await fetch('/api/local-host/test')).json();
+  alert(r.ok ? 'Local host test passed at ' + r.address : 'Test failed');
+}
+
+async function clearCache() {
+  await post('/api/local-host/clear-cache');
+  await refresh();
+}
+
+refresh();
+</script>
+</body>
+</html>
