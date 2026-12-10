@@ -9,6 +9,7 @@ foreach ($path in @(
   (Join-Path $desktop 'BentoPDF Local Host.lnk'),
   (Join-Path $desktop 'BentoPDF Local Host Settings.lnk'),
   (Join-Path $startMenu 'BentoPDF Local Host.lnk'),
+  (Join-Path $startMenu 'Uninstall BentoPDF Local Host.lnk'),
   (Join-Path $startupDir 'BentoPDF Local Host.lnk')
 )) {
   Remove-Item -Force -ErrorAction SilentlyContinue $path

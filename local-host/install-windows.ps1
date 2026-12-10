@@ -55,15 +55,8 @@ $form.Controls.Add($deny)
 $allowed = [bool]$form.Tag
 $startAtSignIn = $allowed -and $startup.Checked
 
-# --- Install files --------------------------------------------------------
+# --- Settings + shortcuts -------------------------------------------------
 New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
-Copy-Item -Recurse -Force (Join-Path $PSScriptRoot '*') (Join-Path $InstallDir 'local-host') -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir 'local-host') | Out-Null
-Copy-Item -Recurse -Force (Join-Path $PSScriptRoot '*') (Join-Path $InstallDir 'local-host')
-if (Test-Path (Join-Path $SourceDir 'dist')) {
-  Copy-Item -Recurse -Force (Join-Path $SourceDir 'dist') (Join-Path $InstallDir 'dist')
-}
-
 $settings = @{
   localHost = $allowed
   performance = if ($allowed) { 'best' } else { 'light' }
@@ -72,7 +65,6 @@ $settings = @{
 } | ConvertTo-Json
 Set-Content -Path (Join-Path $DataDir 'settings.json') -Value $settings -Encoding UTF8
 
-# --- Shortcuts ------------------------------------------------------------
 $shell = New-Object -ComObject WScript.Shell
 function New-Shortcut($Path, $Target, $Arguments) {
   $link = $shell.CreateShortcut($Path)
@@ -81,28 +73,20 @@ function New-Shortcut($Path, $Target, $Arguments) {
   $link.WorkingDirectory = $InstallDir
   $link.Save()
 }
-$node = (Get-Command node -ErrorAction SilentlyContinue).Source
-$serverJs = Join-Path $InstallDir 'local-host\server.js'
+$exe = Join-Path $InstallDir 'BentoPDF-Local-Host.exe'
 $desktop = [Environment]::GetFolderPath('Desktop')
 $startMenu = Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'
-
-if ($node) {
-  New-Shortcut (Join-Path $desktop 'BentoPDF Local Host.lnk') $node "`"$serverJs`""
-  New-Shortcut (Join-Path $startMenu 'BentoPDF Local Host.lnk') $node "`"$serverJs`""
-  # Settings shortcut always exists, even after a denial, so the choice can change later.
-  New-Shortcut (Join-Path $desktop 'BentoPDF Local Host Settings.lnk') $node "`"$serverJs`""
-  if ($startAtSignIn) {
-    $startupDir = [Environment]::GetFolderPath('Startup')
-    New-Shortcut (Join-Path $startupDir 'BentoPDF Local Host.lnk') $node "`"$serverJs`""
-  }
-} else {
-  [System.Windows.Forms.MessageBox]::Show(
-    'Node.js was not found. Files and settings were installed. Install the free Node.js LTS, then run local-host\server.js. Settings > Local host will open at http://127.0.0.1:8080/local-host',
-    'BentoPDF Local Host') | Out-Null
+New-Shortcut (Join-Path $desktop 'BentoPDF Local Host.lnk') $exe ''
+New-Shortcut (Join-Path $startMenu 'BentoPDF Local Host.lnk') $exe ''
+# Settings shortcut always exists, even after a denial.
+New-Shortcut (Join-Path $desktop 'BentoPDF Local Host Settings.lnk') $exe '--settings'
+New-Shortcut (Join-Path $startMenu 'Uninstall BentoPDF Local Host.lnk') 'powershell.exe' "-ExecutionPolicy Bypass -File `"$InstallDir\local-host\uninstall-windows.ps1`""
+if ($startAtSignIn) {
+  $startupDir = [Environment]::GetFolderPath('Startup')
+  New-Shortcut (Join-Path $startupDir 'BentoPDF Local Host.lnk') $exe ''
 }
-
 $message = if ($allowed) {
-  'Local host allowed. Start BentoPDF Local Host from your desktop, then open http://127.0.0.1:8080'
+  'Local host allowed. Start BentoPDF Local Host from your desktop.'
 } else {
   'Okay, not now. You can allow it later from BentoPDF Local Host Settings on your desktop.'
 }
