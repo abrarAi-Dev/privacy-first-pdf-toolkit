@@ -50,6 +50,10 @@ everyday office editing on your own computer, free instead of a paid editor:
 - Edit existing PDF text where BentoPDF supports it
 - Fill forms and create fillable forms
 - Sign PDFs and validate signatures
+- Insert a signature image or picture picked from your own system, place and
+  resize it on the page, then save or export. Files stay local, and folder
+  access is only for files you pick. In BentoPDF this is the Sign PDF tool
+  (draw, type, or upload your signature) and the PDF Editor image tools.
 - Compress, protect, unlock, watermark, number pages, and add headers/footers
 - Convert PDF to and from common office and image formats
 - OCR scanned pages where the bundled OCR files are present
