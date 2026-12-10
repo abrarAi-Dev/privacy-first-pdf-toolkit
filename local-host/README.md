@@ -1,4 +1,4 @@
-# BentoPDF Local Host edition v0.2.0
+# BentoPDF Local Host edition v0.3.0
 
 A one-click local edition layer for [BentoPDF by Alam](https://github.com/alam00000/bentopdf).
 BentoPDF is the original project. This layer only helps it run from your own computer.
@@ -7,23 +7,30 @@ License: AGPL-3.0. Keep creator credit, source link, and license notices.
 ## Install
 
 Windows 10 or newer: run `BentoPDF-Local-Host-Setup-Slim.exe`. No Node.js needed.
-This slim installer is under 40 MB. After you allow local hosting, first run
-downloads the BentoPDF dist and WASM/English OCR components (about 220 MB)
-from upstream/official sources into local app data, verifies SHA-256
-checksums, then runs localhost-only offline. If the download fails, Settings
-shows a plain retry message. It is not offline-ready before download finishes.
+macOS Intel: use the Intel slim zip, minimum macOS 10.13 High Sierra.
+macOS Apple Silicon: use the Apple Silicon slim zip, minimum macOS 11 Big Sur.
+Unzip, then run `install-macos.sh`, or drag `BentoPDF Local Host.app` to
+Applications yourself.
+
 Per-user install, no admin rights. The permission tab asks whether this PC
 may be the local host. A Settings shortcut is created even if you say Not now,
 so the decision can be changed later in Settings > Local host.
 
-macOS Intel: use the Intel slim zip. Minimum macOS 10.13 High Sierra.
-macOS Apple Silicon: use the Apple Silicon slim zip. Minimum macOS 11 Big Sur.
-Same slim first-run download applies on macOS after you allow local hosting.
-Unzip, then run `install-macos.sh`, or drag `BentoPDF Local Host.app` to
-Applications yourself. These builds are not signed or notarized by Apple.
-Gatekeeper may warn on first open: right-click the app, choose Open, then
-confirm. The install script removes the download quarantine flag only for
-this app copy, after you choose to run it.
+## Get the PDF components: download once, or import offline
+
+The slim installer is small, so the BentoPDF files (about 220 MB) arrive one
+of two ways, your choice in Settings after you allow local hosting:
+
+1. **Download components** (needs internet once): downloads the pinned
+   BentoPDF dist and WASM/English OCR files from upstream/official sources,
+   verifies SHA-256 checksums, then runs localhost-only offline.
+2. **Import component pack** (no internet on this PC): bring the pack on a
+   USB stick. Pick `BentoPDF-Components-v0.3.0.zip`, or select all its
+   `.part-00`, `.part-01` ... pieces together in Settings. Every file is
+   checksum-verified on this PC before anything installs. A wrong or damaged
+   pack is rejected with a plain message.
+
+Nothing downloads or imports until you press one of those buttons.
 
 ## What it does
 
@@ -35,21 +42,33 @@ this app copy, after you choose to run it.
 - Uses local storage for cache/temp and available RAM through parallel
   browser workers where BentoPDF supports them. The browser and operating
   system still cap RAM and storage.
-- Insert signatures and pictures picked from your own system in the Sign PDF
-  and PDF Editor tools, place and resize them, then save or export. Files
-  stay local. Folder access is only for files you pick.
-- Optional online Drive/email linking hooks in Settings. Live connection
-  still needs a Google Cloud OAuth client (`GOOGLE_OAUTH_CLIENT_ID`).
-  No password is collected. Local editing works without sign-in.
-- Slim packages do not bundle the large files. After permission, they download
-  BentoPDF dist plus PyMuPDF, Ghostscript, CoherentPDF, and English OCR files
-  into local app data under `dist/wasm/`, served from the same local address.
-  The separate large offline packages remain the no-download option where
-  available. In
-  BentoPDF Advanced Settings, the local WASM paths are `/wasm/pymupdf/`,
-  `/wasm/gs/assets/`, `/wasm/cpdf/dist/`, and OCR worker
-  `/wasm/ocr/worker.min.js` with core `/wasm/ocr/core` and language data
-  `/wasm/ocr/lang-data`.
+- Everyday office tools run locally: Sign PDF (draw, type, or upload a
+  signature picture), PDF Editor (add pictures), Form Filler and Form
+  Creator, OCR PDF (English included offline), Merge, Split, Organize,
+  Compress, Sanitize, Add Watermark, Compare PDFs, Protect PDF. Settings
+  has a plain guide for each, including how to hide sensitive parts safely
+  (cover, then Flatten or Rasterize, then check the saved copy).
+- Optional Google Drive/email linking with a setup wizard in Settings:
+  paste your own free Google OAuth client ID (Desktop app type), sign in on
+  Google's page with PKCE, disconnect revokes access. Only the client ID is
+  stored on this PC. No password is ever asked for or stored. Local editing
+  works fully without sign-in.
+
+## Install warnings and checksums
+
+Windows SmartScreen or macOS Gatekeeper may warn on first run. Trusted
+Windows code signing and Apple notarization need paid certificates, and this
+free build does not have them, so the warning may remain. The Apple Silicon
+app carries an ad-hoc signature (built into Go binaries); that is not Apple
+notarization and does not remove Gatekeeper warnings for downloaded apps.
+
+Verify your download against `SHA256SUMS-v0.3.0.txt` from the release page:
+Windows PowerShell: `Get-FileHash .\BentoPDF-Local-Host-Setup-Slim.exe`
+macOS: `shasum -a 256 <file>`
+The result must match exactly. If it does not, delete the file and download
+again. On macOS, right-click the app, choose Open, then confirm; the install
+script removes the download quarantine flag only for this app copy, after you
+choose to run it. Never turn off SmartScreen or Gatekeeper computer-wide.
 
 ## Plain limits
 
@@ -57,5 +76,5 @@ Strong free local editor for everyday office work. Not full Adobe Acrobat
 Pro parity: complex text reflow, print preflight, deep accessibility,
 collaboration, and enterprise features can still differ. Some optional
 online features, extra OCR languages, and some fonts may still load from
-the internet. Windows and macOS builds are unsigned, so SmartScreen or
-Gatekeeper may warn on first run.
+the internet. Google linking needs your own free OAuth client ID from the
+Settings wizard steps; until then it stays off and local editing is unaffected.

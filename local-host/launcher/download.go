@@ -50,6 +50,7 @@ type downloadState struct {
 }
 
 var dlMu sync.Mutex
+var installMu sync.Mutex // one install (download or import) at a time
 var dl = downloadState{State: "idle", Message: "Components not downloaded yet."}
 
 func downloadSnapshot() downloadState {
@@ -120,15 +121,26 @@ func downloadComponents(total int64) error {
 	}
 	var done int64
 	client := &http.Client{Timeout: 30 * time.Minute}
-	for _, c := range components {
+	paths := make([]string, len(components))
+	for i, c := range components {
 		setDownload(downloadState{State: "downloading", Message: "Downloading " + c.Name + "...", BytesDone: done, BytesAll: total})
 		path := filepath.Join(downloadDir, filepath.Base(c.URL))
 		if err := fetchVerified(client, c, path); err != nil {
 			return fmt.Errorf("%s: %w", c.Name, err)
 		}
+		paths[i] = path
 		done += c.Size
-		setDownload(downloadState{State: "downloading", Message: "Installing " + c.Name + "...", BytesDone: done, BytesAll: total})
-		if err := installComponent(c, path, staging); err != nil {
+	}
+	return installAll(paths, staging)
+}
+
+// installAll installs verified component files (same order as components)
+// into staging, checks the result, then swaps it in as the live dist.
+func installAll(paths []string, staging string) error {
+	installMu.Lock()
+	defer installMu.Unlock()
+	for i, c := range components {
+		if err := installComponent(c, paths[i], staging); err != nil {
 			return fmt.Errorf("%s: %w", c.Name, err)
 		}
 	}

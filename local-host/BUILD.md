@@ -1,4 +1,4 @@
-# Build v0.2.0 packages
+# Build v0.3.0 packages
 
 Original: BentoPDF by Alam, https://github.com/alam00000/bentopdf, AGPL-3.0.
 
@@ -15,16 +15,25 @@ Apple Silicon needs macOS 11+.
 3. macOS: put darwin launcher in BentoPDF Local Host.app/Contents/MacOS/,
    README/LICENSE in Contents/Resources/, set LSMinimumSystemVersion in
    Info.plist (10.13 Intel, 11.0 Apple Silicon), zip with install-macos.sh.
-4. On first run, after the person allows local hosting, launcher downloads
-   pinned BentoPDF dist 2.8.12 plus PyMuPDF, Ghostscript, CoherentPDF,
-   Tesseract worker/core, and English OCR data from upstream/official
-   sources into local app data, verifies SHA-256, then serves localhost-only.
-   If download fails, Settings shows Retry. Not offline-ready before that.
+4. After the person allows local hosting, Settings offers two choices:
+   Download components once (pinned BentoPDF dist 2.8.12 plus PyMuPDF,
+   Ghostscript, CoherentPDF, Tesseract worker/core, English OCR from
+   upstream/official sources, SHA-256 verified), or Import component pack
+   offline from USB. Nothing downloads automatically.
 
-## Large offline packages
+## Component pack (offline path)
 
-Bundle Alam's prebuilt dist/ plus WASM/OCR under dist/wasm/ in the Windows
-payload or macOS app Resources. These are about 212-213 MB and remain the
-no-download option where available.
+Zip the seven pinned component files under components/ with their upstream
+file names (dist-2.8.12.zip, pymupdf-wasm-0.11.16.tgz, gs-wasm-0.1.1.tgz,
+coherentpdf-2.5.5.tgz, tesseract.js-7.0.0.tgz, tesseract.js-core-7.0.0.tgz,
+eng.traineddata.gz), store-only. Split into 35 MB .part-00, .part-01 ...
+pieces so each release asset stays under 40 MB. Settings import joins the
+parts, verifies every SHA-256 against the pinned list, and installs.
+Publish SHA256SUMS for the parts plus plain join/import instructions.
 
-Builds are unsigned. SmartScreen/Gatekeeper may warn on first run.
+## Signing
+
+Free build: no trusted Windows signing, no Apple notarization (both need
+paid certificates), so SmartScreen/Gatekeeper may warn. Go ad-hoc signs the
+Apple Silicon binary; that is not notarization. Publish SHA256SUMS and
+plain verify instructions with every release.

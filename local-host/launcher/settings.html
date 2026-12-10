@@ -42,6 +42,14 @@ This local edition only helps it run from your own computer. It is not a new ori
   Offline components: <strong id="componentsReady">-</strong></p>
   <p id="downloadMessage" class="muted"></p>
   <button id="downloadBtn" onclick="downloadComponents()">Download components for offline use</button>
+  <p class="muted">No internet on this PC? Bring the component pack on a USB stick instead.
+  Pick the pack zip, or select all its <code>.part-00</code>, <code>.part-01</code> pieces together.
+  Files are checksum-verified on this PC. Nothing uploads.</p>
+  <label>Component pack file(s)
+    <input type="file" id="packFiles" multiple>
+  </label>
+  <button onclick="importPack()">Import component pack (offline)</button>
+  <p class="muted" id="importMessage"></p>
   <label><input type="checkbox" id="localHost"> Local host allowed on this PC</label>
   <label>Performance mode
     <select id="performance">
@@ -64,6 +72,37 @@ This local edition only helps it run from your own computer. It is not a new ori
   Files stay on this PC, and only files you pick are opened.</p>
 </section>
 
+<section id="office">
+  <h2>Everyday office tools</h2>
+  <p>Open BentoPDF and pick the tool. Everything below runs on this PC:</p>
+  <ul>
+    <li><strong>Sign:</strong> Sign PDF to draw, type, or upload a signature picture from your system, place and resize it, then save. Digital Sign PDF for certificate signing, Validate Signature to check one.</li>
+    <li><strong>Pictures:</strong> PDF Editor to add a picture from your system; Image to PDF to make a PDF from pictures.</li>
+    <li><strong>Forms:</strong> Form Filler to fill fields, Form Creator to add fields, Flatten PDF to lock a filled form.</li>
+    <li><strong>OCR:</strong> OCR PDF makes scanned pages searchable (English data is included offline; other languages may download).</li>
+    <li><strong>Merge / split:</strong> Merge PDF, Split PDF, Organize PDF to reorder or delete pages.</li>
+    <li><strong>Compress:</strong> Compress PDF, or the 100 KB / 1 MB / email-size variants.</li>
+    <li><strong>Hide sensitive parts:</strong> Sanitize PDF removes hidden data and metadata; for visible text, cover it in PDF Editor, then Flatten or Rasterize so the covered text cannot be copied back out. Always open the saved copy and check before sending.</li>
+    <li><strong>Watermark:</strong> Add Watermark, Add Stamps, Header and Footer, Page Numbers.</li>
+    <li><strong>Compare:</strong> Compare PDFs shows differences between two versions.</li>
+    <li><strong>Protect:</strong> Protect PDF adds a password; PDF Security shows permissions.</li>
+  </ul>
+  <p class="muted">Honest limit: this is a strong free local editor, not full Adobe Acrobat Pro.
+  Complex text reflow, print preflight, deep accessibility checks, and team collaboration can still differ.</p>
+</section>
+
+<section id="trust">
+  <h2>Install warnings and checksums</h2>
+  <p>Windows SmartScreen or macOS Gatekeeper may warn on first run. That is because
+  trusted Windows code signing and Apple notarization need paid certificates, and this
+  free build does not have them. The warning does not mean the file changed: verify it
+  yourself with the <code>SHA256SUMS</code> file from the release page. On Windows run
+  <code>Get-FileHash .\BentoPDF-Local-Host-Setup-Slim.exe</code> in PowerShell; on macOS run
+  <code>shasum -a 256 &lt;file&gt;</code>. The result must match the release checksum exactly.
+  If it does not match, delete the file and download again. Never turn off SmartScreen or
+  Gatekeeper for the whole computer just for this app.</p>
+</section>
+
 <section id="accounts">
   <h2>Optional online accounts</h2>
   <p>When you are online, you may link Google Drive and your email identity to
@@ -74,8 +113,18 @@ This local edition only helps it run from your own computer. It is not a new ori
   allows it. Nothing uploads or shares unless you explicitly choose it.
   The local editor keeps working offline and without sign-in.</p>
   <p>Status: <strong id="accountStatus">checking...</strong></p>
-  <button id="connectDrive" onclick="connectAccount('drive')">Connect Google Drive</button>
-  <button id="connectEmail" onclick="connectAccount('email')">Connect email identity</button>
+  <p class="muted">One-time setup, free, in your own Google account:
+  1. Open Google Cloud Console, create or pick a project.
+  2. APIs and Services &gt; Enable Google Drive API.
+  3. OAuth consent screen: External, add your own email as a test user.
+  4. Credentials &gt; Create credentials &gt; OAuth client ID &gt; type <strong>Desktop app</strong>.
+  5. Copy the client ID (ends with <code>.apps.googleusercontent.com</code>) and paste it below.
+  Only the client ID is stored on this PC. No password, no secret.</p>
+  <label>Google OAuth client ID
+    <input type="text" id="googleClientId" size="48" placeholder="1234567890-abc.apps.googleusercontent.com">
+  </label>
+  <button onclick="saveClientId()">Save client ID</button>
+  <button id="connectDrive" onclick="connectAccount()">Connect Google Drive and email</button>
   <button onclick="disconnectAccounts()">Disconnect accounts</button>
   <p class="muted" id="accountNote"></p>
 </section>
@@ -152,22 +201,38 @@ async function clearCache() {
 async function refreshAccounts() {
   const s = await (await fetch('/api/local-host/status')).json();
   const a = s.accountLinking;
-  $('accountStatus').textContent = a.configured
-    ? 'OAuth configured, not connected in this build session'
-    : 'not configured yet';
+  $('accountStatus').textContent = a.connected
+    ? ('connected' + (a.email ? ' as ' + a.email : ''))
+    : a.configured ? 'client ID saved, not connected yet' : 'not configured yet';
   $('accountNote').textContent = a.note;
   $('connectDrive').disabled = !a.configured;
-  $('connectEmail').disabled = !a.configured;
 }
 
-function connectAccount(kind) {
-  alert('OAuth sign-in for ' + kind + ' starts in your browser once a Google OAuth client is configured. No password is collected here.');
+async function importPack() {
+  const files = $('packFiles').files;
+  if (!files.length) { alert('Pick the component pack zip, or all its .part pieces together.'); return; }
+  const form = new FormData();
+  for (const f of files) form.append('pack', f);
+  $('importMessage').textContent = 'Importing and verifying checksums on this PC...';
+  const r = await (await fetch('/api/local-host/import-components', { method: 'POST', body: form })).json();
+  $('importMessage').textContent = r.ok ? r.note : ('Import failed: ' + r.error);
+  await refresh();
+}
+
+async function saveClientId() {
+  await post('/api/local-host/settings', { googleClientId: $('googleClientId').value.trim() });
+  await refreshAccounts();
+  alert('Client ID saved on this PC only.');
+}
+
+function connectAccount() {
+  window.location = '/api/local-host/accounts/connect';
 }
 
 async function disconnectAccounts() {
   await post('/api/local-host/accounts/disconnect');
   await refreshAccounts();
-  alert('Account link removed locally. Also revoke access in your Google account if you connected before.');
+  alert('Disconnected and revoked. Local editing keeps working.');
 }
 
 refresh();

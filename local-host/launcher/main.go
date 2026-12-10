@@ -24,10 +24,11 @@ import (
 var settingsPage []byte
 
 type Settings struct {
-	LocalHost     *bool  `json:"localHost"`
-	Performance   string `json:"performance"`
-	StartAtSignIn bool   `json:"startAtSignIn"`
-	Port          int    `json:"port"`
+	LocalHost      *bool  `json:"localHost"`
+	Performance    string `json:"performance"`
+	StartAtSignIn  bool   `json:"startAtSignIn"`
+	Port           int    `json:"port"`
+	GoogleClientID string `json:"googleClientId,omitempty"` // client ID only, never a password or secret
 }
 
 var (
@@ -135,7 +136,7 @@ func statusMap() map[string]interface{} {
 		note = "Downloaded BentoPDF dist plus WASM/English OCR are served from this same local address. A few optional online features still need internet."
 	}
 	return map[string]interface{}{
-		"ok": true, "app": "BentoPDF Local Host edition",
+		"ok": true, "app": "BentoPDF Local Host edition", "version": "0.3.0",
 		"original": "BentoPDF by Alam",
 		"source":   "https://github.com/alam00000/bentopdf",
 		"license":  "AGPL-3.0",
@@ -149,12 +150,7 @@ func statusMap() map[string]interface{} {
 			"cacheBytes": dirSize(filepath.Join(dataDir, "cache")),
 			"tempBytes":  dirSize(filepath.Join(dataDir, "temp")),
 		},
-		"accountLinking": map[string]interface{}{
-			"configured": os.Getenv("GOOGLE_OAUTH_CLIENT_ID") != "",
-			"connected":  false,
-			"scopes":     []string{"openid", "email", "https://www.googleapis.com/auth/drive.file"},
-			"note":       "Optional online-only. Set GOOGLE_OAUTH_CLIENT_ID from a Google Cloud OAuth client to enable Drive/email linking. No password is collected. Local editing works without it.",
-		},
+		"accountLinking": accountStatus(),
 		"memory": map[string]interface{}{
 			"note":            "The browser and operating system cap RAM use. Best speed uses parallel workers where BentoPDF supports them.",
 			"performance":     s.Performance,
@@ -184,9 +180,9 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		s := loadSettings()
 		_ = json.Unmarshal(body, &s)
 		saved := saveSettings(s)
-		if saved.LocalHost != nil && *saved.LocalHost && !componentsReady() {
-			startDownload()
-		}
+		// No auto-download: the person chooses Download or offline
+		// component-pack Import in Settings, so offline PCs never wait
+		// on a download that cannot finish.
 		sendJSON(w, 200, map[string]interface{}{"ok": true, "settings": saved,
 			"note": "Saved. Restart the local host to apply a port change."})
 		return
@@ -204,9 +200,17 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		clearDir(filepath.Join(dataDir, "temp"))
 		sendJSON(w, 200, map[string]interface{}{"ok": true, "storage": statusMap()["storage"]})
 		return
+	case route == "/api/local-host/import-components" && r.Method == http.MethodPost:
+		handleImport(w, r)
+		return
+	case route == "/api/local-host/accounts/connect" && r.Method == http.MethodGet:
+		handleOAuthStart(w, r)
+		return
+	case route == "/oauth/callback" && r.Method == http.MethodGet:
+		handleOAuthCallback(w, r)
+		return
 	case route == "/api/local-host/accounts/disconnect" && r.Method == http.MethodPost:
-		sendJSON(w, 200, map[string]interface{}{"ok": true, "connected": false,
-			"note": "Local link removed. Revoke in Google account settings if previously connected."})
+		handleDisconnect(w, r)
 		return
 	case strings.HasPrefix(route, "/api/"):
 		sendJSON(w, 404, map[string]interface{}{"ok": false, "error": "Unknown local API route"})
@@ -265,9 +269,6 @@ func main() {
 	_ = os.MkdirAll(filepath.Join(dataDir, "temp"), 0755)
 	distDir = findDist()
 	settings := loadSettings()
-	if settings.LocalHost != nil && *settings.LocalHost && !componentsReady() {
-		startDownload()
-	}
 	port := settings.Port
 	if v := os.Getenv("PORT"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {
