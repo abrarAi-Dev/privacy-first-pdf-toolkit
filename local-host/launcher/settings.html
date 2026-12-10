@@ -38,7 +38,10 @@ This local edition only helps it run from your own computer. It is not a new ori
   <p>You can change your mind here any time. No reinstall needed.</p>
   <p>Status: <strong id="status">checking...</strong><br>
   Address: <code id="address">-</code><br>
-  Built files ready: <strong id="distReady">-</strong></p>
+  Built files ready: <strong id="distReady">-</strong><br>
+  Offline components: <strong id="componentsReady">-</strong></p>
+  <p id="downloadMessage" class="muted"></p>
+  <button id="downloadBtn" onclick="downloadComponents()">Download components for offline use</button>
   <label><input type="checkbox" id="localHost"> Local host allowed on this PC</label>
   <label>Performance mode
     <select id="performance">
@@ -86,7 +89,13 @@ async function refresh() {
   $('status').textContent = s.settings.localHost === true ? 'allowed, running'
     : s.settings.localHost === false ? 'denied, settings page only' : 'not decided yet';
   $('address').textContent = s.address;
-  $('distReady').textContent = s.distReady ? 'yes' : 'not yet, run setup';
+  $('distReady').textContent = s.distReady ? 'yes' : 'not downloaded yet';
+  $('componentsReady').textContent = s.componentsReady ? 'ready, offline local use available' : 'not ready yet';
+  const d = s.download || {};
+  const pct = d.bytesTotal ? Math.floor(100 * (d.bytesDone || 0) / d.bytesTotal) : 0;
+  $('downloadMessage').textContent = (d.message || '') + (d.state === 'downloading' ? ' ' + pct + '%' : '') + (d.error ? ' ' + d.error : '');
+  $('downloadBtn').textContent = d.state === 'error' ? 'Retry download' : 'Download components for offline use';
+  $('downloadBtn').disabled = d.state === 'downloading' || s.componentsReady;
   $('localHost').checked = s.settings.localHost === true;
   $('performance').value = s.settings.performance;
   $('startAtSignIn').checked = s.settings.startAtSignIn;
@@ -124,6 +133,12 @@ async function save() {
   await refresh();
 }
 
+async function downloadComponents() {
+  const r = await post('/api/local-host/download-components');
+  if (!r.ok) alert(r.error || 'Allow local host first.');
+  await refresh();
+}
+
 async function testHost() {
   const r = await (await fetch('/api/local-host/test')).json();
   alert(r.ok ? 'Local host test passed at ' + r.address : 'Test failed');
@@ -157,6 +172,7 @@ async function disconnectAccounts() {
 
 refresh();
 refreshAccounts();
+setInterval(refresh, 3000);
 </script>
 </body>
 </html>

@@ -51,6 +51,7 @@ func findDist() string {
 	exe, _ := os.Executable()
 	exeDir := filepath.Dir(exe)
 	candidates := []string{
+		downloadedDistDir(),
 		filepath.Join(exeDir, "dist"),
 		filepath.Join(exeDir, "..", "Resources", "dist"), // macOS .app
 		filepath.Join(exeDir, "..", "dist"),
@@ -62,8 +63,7 @@ func findDist() string {
 			return abs
 		}
 	}
-	abs, _ := filepath.Abs(candidates[0])
-	return abs
+	return downloadedDistDir()
 }
 
 func settingsFile() string { return filepath.Join(dataDir, "settings.json") }
@@ -129,6 +129,11 @@ func statusMap() map[string]interface{} {
 	s := loadSettings()
 	_, err := os.Stat(filepath.Join(distDir, "index.html"))
 	distReady := err == nil
+	ready := componentsReady()
+	note := "Slim installer: BentoPDF files are not downloaded yet, so offline use is not ready. Allow local host, then download components in Settings."
+	if ready {
+		note = "Downloaded BentoPDF dist plus WASM/English OCR are served from this same local address. A few optional online features still need internet."
+	}
 	return map[string]interface{}{
 		"ok": true, "app": "BentoPDF Local Host edition",
 		"original": "BentoPDF by Alam",
@@ -136,7 +141,8 @@ func statusMap() map[string]interface{} {
 		"license":  "AGPL-3.0",
 		"address":  fmt.Sprintf("http://127.0.0.1:%d", realPort),
 		"bind":     "127.0.0.1", "port": realPort, "distReady": distReady,
-		"offlineNote": "Built files and bundled WASM/OCR are served from this same local address. A few optional online features still need internet.",
+		"componentsReady": ready, "download": downloadSnapshot(),
+		"offlineNote": note,
 		"settings":    s,
 		"storage": map[string]interface{}{
 			"dataDir":    dataDir,
@@ -177,8 +183,21 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(io.LimitReader(r.Body, 65536))
 		s := loadSettings()
 		_ = json.Unmarshal(body, &s)
-		sendJSON(w, 200, map[string]interface{}{"ok": true, "settings": saveSettings(s),
+		saved := saveSettings(s)
+		if saved.LocalHost != nil && *saved.LocalHost && !componentsReady() {
+			startDownload()
+		}
+		sendJSON(w, 200, map[string]interface{}{"ok": true, "settings": saved,
 			"note": "Saved. Restart the local host to apply a port change."})
+		return
+	case route == "/api/local-host/download-components" && r.Method == http.MethodPost:
+		s := loadSettings()
+		if s.LocalHost == nil || !*s.LocalHost {
+			sendJSON(w, 403, map[string]interface{}{"ok": false, "error": "Allow local host first, then download components."})
+			return
+		}
+		startDownload()
+		sendJSON(w, 200, map[string]interface{}{"ok": true, "download": downloadSnapshot()})
 		return
 	case route == "/api/local-host/clear-cache" && r.Method == http.MethodPost:
 		clearDir(filepath.Join(dataDir, "cache"))
@@ -246,6 +265,9 @@ func main() {
 	_ = os.MkdirAll(filepath.Join(dataDir, "temp"), 0755)
 	distDir = findDist()
 	settings := loadSettings()
+	if settings.LocalHost != nil && *settings.LocalHost && !componentsReady() {
+		startDownload()
+	}
 	port := settings.Port
 	if v := os.Getenv("PORT"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {

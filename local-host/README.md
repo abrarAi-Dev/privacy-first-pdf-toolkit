@@ -6,13 +6,19 @@ License: AGPL-3.0. Keep creator credit, source link, and license notices.
 
 ## Install
 
-Windows 10 or newer: run `BentoPDF-Local-Host-Setup.exe`. No Node.js needed.
+Windows 10 or newer: run `BentoPDF-Local-Host-Setup-Slim.exe`. No Node.js needed.
+This slim installer is under 40 MB. After you allow local hosting, first run
+downloads the BentoPDF dist and WASM/English OCR components (about 220 MB)
+from upstream/official sources into local app data, verifies SHA-256
+checksums, then runs localhost-only offline. If the download fails, Settings
+shows a plain retry message. It is not offline-ready before download finishes.
 Per-user install, no admin rights. The permission tab asks whether this PC
 may be the local host. A Settings shortcut is created even if you say Not now,
 so the decision can be changed later in Settings > Local host.
 
-macOS Intel: use the Intel zip. Minimum macOS 10.13 High Sierra.
-macOS Apple Silicon: use the Apple Silicon zip. Minimum macOS 11 Big Sur.
+macOS Intel: use the Intel slim zip. Minimum macOS 10.13 High Sierra.
+macOS Apple Silicon: use the Apple Silicon slim zip. Minimum macOS 11 Big Sur.
+Same slim first-run download applies on macOS after you allow local hosting.
 Unzip, then run `install-macos.sh`, or drag `BentoPDF Local Host.app` to
 Applications yourself. These builds are not signed or notarized by Apple.
 Gatekeeper may warn on first open: right-click the app, choose Open, then
@@ -35,8 +41,11 @@ this app copy, after you choose to run it.
 - Optional online Drive/email linking hooks in Settings. Live connection
   still needs a Google Cloud OAuth client (`GOOGLE_OAUTH_CLIENT_ID`).
   No password is collected. Local editing works without sign-in.
-- Bundled BentoPDF dist plus PyMuPDF, Ghostscript, CoherentPDF, and English
-  OCR files under `dist/wasm/`, served from the same local address. In
+- Slim packages do not bundle the large files. After permission, they download
+  BentoPDF dist plus PyMuPDF, Ghostscript, CoherentPDF, and English OCR files
+  into local app data under `dist/wasm/`, served from the same local address.
+  The separate large offline packages remain the no-download option where
+  available. In
   BentoPDF Advanced Settings, the local WASM paths are `/wasm/pymupdf/`,
   `/wasm/gs/assets/`, `/wasm/cpdf/dist/`, and OCR worker
   `/wasm/ocr/worker.min.js` with core `/wasm/ocr/core` and language data

@@ -23,7 +23,7 @@ Use this PC as the local host?
 
 Allow local host: BentoPDF runs from this PC at a private localhost address. It can keep its own cache and temporary working files here, and use available memory through parallel browser workers, so large PDFs work at their best speed without uploading your files.
 
-Not now: BentoPDF stays in lighter browser mode. Some advanced tools may need internet the first time they load.
+Not now: BentoPDF stays in lighter browser mode. First run downloads BentoPDF components for offline use after you allow local host. If download fails, Settings shows Retry.
 
 Folder access is separate. This tool only reads or saves in folders you pick. It never scans your whole drive.
 
@@ -86,7 +86,7 @@ if ($startAtSignIn) {
   New-Shortcut (Join-Path $startupDir 'BentoPDF Local Host.lnk') $exe ''
 }
 $message = if ($allowed) {
-  'Local host allowed. Start BentoPDF Local Host from your desktop.'
+  'Local host allowed. Start BentoPDF Local Host from your desktop. First run downloads components for offline use.'
 } else {
   'Okay, not now. You can allow it later from BentoPDF Local Host Settings on your desktop.'
 }
