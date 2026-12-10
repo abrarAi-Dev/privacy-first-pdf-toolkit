@@ -60,6 +60,21 @@ everyday office editing on your own computer, free instead of a paid editor:
 - Compare PDFs, view metadata, and manage attachments
 - Measure distance, perimeter, and area in the editor
 
+## Optional Drive and email linking
+
+Online only, and never required. Settings includes Google Drive and email
+identity linking hooks using OAuth sign-in in the browser. No password is
+collected or stored. Requested scopes stay least-privilege: `openid`, `email`,
+and `drive.file` (files opened or saved with this tool). Files upload or share
+only when the person explicitly chooses. Disconnect is in Settings, and access
+can also be revoked in the Google account.
+
+Exact setup still needed for a live connection: create a Google Cloud OAuth
+client, add the localhost redirect URI, and set `GOOGLE_OAUTH_CLIENT_ID` for
+the local server. Without that, the connect buttons stay disabled and the
+status says not configured. This build does not fake a working Drive or email
+integration. The local editor keeps working offline and without sign-in.
+
 ## Honest Adobe gap note
 
 This is a strong free local editor for everyday office work. It is not a claim

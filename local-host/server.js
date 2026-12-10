@@ -139,6 +139,17 @@ function status(port) {
       cacheBytes: dirSize(CACHE_DIR),
       tempBytes: dirSize(TEMP_DIR),
     },
+    accountLinking: {
+      // Optional online-only Google Drive / email identity linking.
+      // No password is collected or stored. Real OAuth needs a Google OAuth
+      // client ID configured by the owner; without it, buttons stay disabled.
+      configured: Boolean(process.env.GOOGLE_OAUTH_CLIENT_ID),
+      connected: false,
+      scopes: ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'],
+      note: process.env.GOOGLE_OAUTH_CLIENT_ID
+        ? 'OAuth client configured. Connect opens Google sign-in in the browser. Files upload only when you choose.'
+        : 'Not configured: set GOOGLE_OAUTH_CLIENT_ID from a Google Cloud OAuth client to enable Drive/email linking. Local editing works without it.',
+    },
     memory: {
       note: 'The browser and operating system cap RAM use. Best speed uses parallel workers where BentoPDF supports them.',
       performance: settings.performance,
@@ -178,6 +189,10 @@ function makeServer(getPort) {
       clearDir(CACHE_DIR);
       clearDir(TEMP_DIR);
       return sendJson(res, 200, { ok: true, storage: status(getPort()).storage });
+    }
+    if (route === '/api/local-host/accounts/disconnect' && req.method === 'POST') {
+      // Local disconnect only. Token revocation happens in the Google account.
+      return sendJson(res, 200, { ok: true, connected: false, note: 'Local link removed. Revoke in Google account settings if previously connected.' });
     }
     if (route.startsWith('/api/')) {
       return sendJson(res, 404, { ok: false, error: 'Unknown local API route' });

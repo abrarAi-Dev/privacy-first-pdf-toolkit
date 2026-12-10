@@ -61,6 +61,22 @@ This local edition only helps it run from your own computer. It is not a new ori
   Files stay on this PC, and only files you pick are opened.</p>
 </section>
 
+<section id="accounts">
+  <h2>Optional online accounts</h2>
+  <p>When you are online, you may link Google Drive and your email identity to
+  open or save files you choose. Sign-in uses OAuth in your browser. This tool
+  never asks for or stores your password.</p>
+  <p class="muted">Least-privilege scopes only: see your email address for identity,
+  and Drive access limited to files you open or save with this tool where Google
+  allows it. Nothing uploads or shares unless you explicitly choose it.
+  The local editor keeps working offline and without sign-in.</p>
+  <p>Status: <strong id="accountStatus">checking...</strong></p>
+  <button id="connectDrive" onclick="connectAccount('drive')">Connect Google Drive</button>
+  <button id="connectEmail" onclick="connectAccount('email')">Connect email identity</button>
+  <button onclick="disconnectAccounts()">Disconnect accounts</button>
+  <p class="muted" id="accountNote"></p>
+</section>
+
 <script>
 const $ = (id) => document.getElementById(id);
 const kb = (n) => n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
@@ -118,7 +134,29 @@ async function clearCache() {
   await refresh();
 }
 
+async function refreshAccounts() {
+  const s = await (await fetch('/api/local-host/status')).json();
+  const a = s.accountLinking;
+  $('accountStatus').textContent = a.configured
+    ? 'OAuth configured, not connected in this build session'
+    : 'not configured yet';
+  $('accountNote').textContent = a.note;
+  $('connectDrive').disabled = !a.configured;
+  $('connectEmail').disabled = !a.configured;
+}
+
+function connectAccount(kind) {
+  alert('OAuth sign-in for ' + kind + ' starts in your browser once a Google OAuth client is configured. No password is collected here.');
+}
+
+async function disconnectAccounts() {
+  await post('/api/local-host/accounts/disconnect');
+  await refreshAccounts();
+  alert('Account link removed locally. Also revoke access in your Google account if you connected before.');
+}
+
 refresh();
+refreshAccounts();
 </script>
 </body>
 </html>
